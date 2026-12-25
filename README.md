@@ -10,3 +10,8 @@ by a signed list the app can fetch.
 | `rust/` | Rust library (crate `vindis`) |
 
 A Go library comes next. Keys are made with a separate tool, `vindis-issuer`.
+
+## Licence
+
+MIT (`LICENSE-MIT`) or Apache 2.0 (`LICENSE-APACHE`), whichever you prefer. A contribution is taken
+under both.
