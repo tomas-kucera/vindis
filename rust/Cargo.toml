@@ -1,0 +1,23 @@
+[package]
+name = "vindis"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[features]
+# Writing and signing keys: for the issuing tool and for tests.
+sign = []
+
+[dependencies]
+ed25519-dalek = "3.0.0"
+
+[[example]]
+name = "vectors"
+required-features = ["sign"]
+
+[[test]]
+name = "keys"
+required-features = ["sign"]
+
+[lints.rust]
+unsafe_code = "forbid"
