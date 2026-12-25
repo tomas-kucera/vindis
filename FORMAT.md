@@ -64,3 +64,35 @@ A reader that does not know a tag:
 - The reader needs no clock. The app asks whether the licence has ended, and guards its own clock.
 - A feature is open if the licence has not ended, and either it came out by "updates until" or it is granted and the grant has not ended.
 - The meaning of kind and people is the app's.
+
+# Refused list, format 1
+
+A text file the app fetches, such as with its check for updates. The app sends nothing.
+
+```
+Vindis refused 1
+key: 1
+list: 1798200000
+day: 2027-01-05
+0A3F-92C1-77E0
+signature: <128 hex digits>
+```
+
+- Lines: header, number of the list key, list number, day of issue, then one licence number per line.
+- `signature` is the last line: Ed25519, strict, over `"Vindis refused 1" 0x00 <product id> 0x00 <body>`.
+- The body is every line before the signature, each ended by one line feed. So changed line ends do no harm.
+- List keys are not the keys that sign licences. The app has their public halves.
+
+| Result | When |
+| --- | --- |
+| Not a list | Does not start with `Vindis refused ` |
+| Newer | Format above 1, or unknown list key |
+| Wrong | Anything else that is not right, including a bad signature |
+
+## What the app does
+
+- Cannot fetch the list, or cannot read it: carries on with what it had.
+- Keeps the list, and takes a new one only if its list number is not lower.
+- Its licence is on the list: notes the day it first saw that, warns for 14 days, then stops accepting the licence.
+- Its licence is no longer on a newer list: forgets that day.
+

@@ -21,5 +21,18 @@
     {"name": "false signing key", "key": "EXAMPLE-AEACN7YA-BI7ZFQLX-4AFAEC3P-AAGBISTJ-YWM4HLJA-YW6WY5LU-YO6SYIDB-FZZS4NHA-K4KHRVQA-6X7RBIBC-FTF66SLZ-NL63JCLV-CNRYLNOQ-YOOMPFTZ-RZKIQNEP-HWB5FW2K-OKHINGJT-NAXKJBBN-YO4IGSHR-6L6SNGUJ-MYFQ", "error": "Wrong"},
     {"name": "newer format", "key": "EXAMPLE-AIACN7YA-BI7ZFQLX-4AFAEC3P-AAGBISTJ-YWM4HLJA-YW6WY5LU-YO6SYIDB-FZZS5N5H-KVSHZ7NF-QJZNKKJG-MX6I4VBY-ZLFEJNMW-6G4AB2DR-ENTFM7WZ-QRSDLSV4-UHYCOMZL-BS4APZGA-3ITGHVX4-6LYQOH3H-QIV3ZLBQ-34AQ", "error": "Newer"},
     {"name": "refused", "key": "EXAMPLE-AEACN7YA-BOWQXLIL-VUFAEC3P-AAGBISTJ-YWM4HLJA-YW6WY5LU-YO6SYIDB-FZZS5TN2-BVCXVPRO-4D2MWLDS-VN6B3L6I-J7CZKILO-RNFRIXNA-CWLTFGYW-4GGL32VU-UH332DJR-QCXOOQXX-EYJ6KERD-J3FX63E5-EBKHEBAN-QEFA", "error": "Refused"}
+  ],
+  "lists": [
+    {"name": "plain", "text": "Vindis refused 1\nkey: 255\nlist: 7\nday: 2027-01-05\n0BAD-0BAD-0BAD\n0A3F-92C1-77E0\nsignature: a31a74683b5180824eeb048a096fd13f8e00119e41ca34d5617ae830cca220415cea1563a5d3cace47f6a59c63f1d6f60a901410f2719d24b03bca72973deb0e\n", "list": {"number": 7, "issued": "2027-01-05", "refused": ["0BAD-0BAD-0BAD", "0A3F-92C1-77E0"]}},
+    {"name": "nobody refused", "text": "Vindis refused 1\nkey: 255\nlist: 7\nday: 2027-01-05\nsignature: aaa2804599b766ef6296ee50d2ebd60756ac7a22fdeecc9ec96562fbfc32334dcf3584c1825d85d2437637026e8b5cd81d641bed18c921a0fa348b6e0dd3cd06\n", "list": {"number": 7, "issued": "2027-01-05", "refused": []}},
+    {"name": "other line ends", "text": "Vindis refused 1\r\nkey: 255\r\nlist: 7\r\nday: 2027-01-05\r\n0BAD-0BAD-0BAD\r\n0A3F-92C1-77E0\r\nsignature: a31a74683b5180824eeb048a096fd13f8e00119e41ca34d5617ae830cca220415cea1563a5d3cace47f6a59c63f1d6f60a901410f2719d24b03bca72973deb0e\r\n", "list": {"number": 7, "issued": "2027-01-05", "refused": ["0BAD-0BAD-0BAD", "0A3F-92C1-77E0"]}},
+    {"name": "empty", "text": "", "error": "NotAList"},
+    {"name": "a web page", "text": "<!doctype html>", "error": "NotAList"},
+    {"name": "newer format", "text": "Vindis refused 2\nkey: 255\nlist: 7\nday: 2027-01-05\n0BAD-0BAD-0BAD\n0A3F-92C1-77E0\nsignature: a31a74683b5180824eeb048a096fd13f8e00119e41ca34d5617ae830cca220415cea1563a5d3cace47f6a59c63f1d6f60a901410f2719d24b03bca72973deb0e\n", "error": "Newer"},
+    {"name": "a line taken out", "text": "Vindis refused 1\nkey: 255\nlist: 7\nday: 2027-01-05\n0A3F-92C1-77E0\nsignature: a31a74683b5180824eeb048a096fd13f8e00119e41ca34d5617ae830cca220415cea1563a5d3cace47f6a59c63f1d6f60a901410f2719d24b03bca72973deb0e\n", "error": "Wrong"},
+    {"name": "cut off", "text": "Vindis refused 1\nkey: 255\nlist: 7\nday: 2027-01-05\n0BAD-0BAD-0BAD\n0A3F-92C1-77E0\nsignature: a31a74683b5180824eeb048a096fd13f8e00119e41ca34d5617ae830cca220415cea1563a5d3cace47f6a59c63f1d6f60a901410f2719", "error": "Wrong"},
+    {"name": "signed for another product", "text": "Vindis refused 1\nkey: 255\nlist: 7\nday: 2027-01-05\n0BAD-0BAD-0BAD\n0A3F-92C1-77E0\nsignature: e3ab561cc841b7d810ae192f7161f8dbcd0002f68da6566cd83199d40598df75add440f085af57779af418385f8c1854d9c566bba7aa08331cffeb7d4e3fb804\n", "error": "Wrong"},
+    {"name": "unknown list key", "text": "Vindis refused 1\nkey: 9\nlist: 7\nday: 2027-01-05\n0BAD-0BAD-0BAD\n0A3F-92C1-77E0\nsignature: e21a13543870a3c0f068b0bcbb56117a2870b7392914f107770a5e55c3db8c68928c18107f36c13930c2d8f7b8e72af896bbd0d090837156bb2775e28d5ed208\n", "error": "Newer"},
+    {"name": "false list key", "text": "Vindis refused 1\nkey: 255\nlist: 7\nday: 2027-01-05\n0BAD-0BAD-0BAD\n0A3F-92C1-77E0\nsignature: 0757a7a39e3a363c2590f4d86a56ad05bc4ecab45301088e365313d098bdbceed916aa362be8e649c3b047af0604cc60758db0edeffaaa17844af6c1da7c9f02\n", "error": "Wrong"}
   ]
 }

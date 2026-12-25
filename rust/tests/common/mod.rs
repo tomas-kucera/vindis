@@ -152,6 +152,89 @@ pub fn cases(keys: &[(u8, [u8; 32])]) -> Vec<Case> {
     ]
 }
 
+pub struct ListCase {
+    pub name: &'static str,
+    pub text: String,
+    pub expected: Result<RefusedList, ListError>,
+}
+
+pub fn list_cases() -> Vec<ListCase> {
+    let product = Product {
+        id: "example",
+        prefix: "EXAMPLE",
+        keys: &[],
+        refused: &[],
+    };
+    let list = RefusedList {
+        number: 7,
+        issued: day("2027-01-05"),
+        refused: vec![REFUSED, 0x0a3f_92c1_77e0],
+    };
+    let good = product.sign_list(&list, TEST_KEY, &TEST_SECRET);
+    let empty = RefusedList {
+        refused: Vec::new(),
+        ..list.clone()
+    };
+    let other = Product {
+        id: "other",
+        ..product
+    };
+    let case = |name, text, expected| ListCase {
+        name,
+        text,
+        expected,
+    };
+    vec![
+        case("plain", good.clone(), Ok(list.clone())),
+        case(
+            "nobody refused",
+            product.sign_list(&empty, TEST_KEY, &TEST_SECRET),
+            Ok(empty),
+        ),
+        case(
+            "other line ends",
+            good.replace('\n', "\r\n"),
+            Ok(list.clone()),
+        ),
+        case("empty", String::new(), Err(ListError::NotAList)),
+        case(
+            "a web page",
+            "<!doctype html>".into(),
+            Err(ListError::NotAList),
+        ),
+        case(
+            "newer format",
+            good.replacen("refused 1", "refused 2", 1),
+            Err(ListError::Newer),
+        ),
+        case(
+            "a line taken out",
+            good.replacen("0BAD-0BAD-0BAD\n", "", 1),
+            Err(ListError::Wrong),
+        ),
+        case(
+            "cut off",
+            good[..good.len() - 20].into(),
+            Err(ListError::Wrong),
+        ),
+        case(
+            "signed for another product",
+            other.sign_list(&list, TEST_KEY, &TEST_SECRET),
+            Err(ListError::Wrong),
+        ),
+        case(
+            "unknown list key",
+            product.sign_list(&list, 9, &[9; 32]),
+            Err(ListError::Newer),
+        ),
+        case(
+            "false list key",
+            product.sign_list(&list, TEST_KEY, &[9; 32]),
+            Err(ListError::Wrong),
+        ),
+    ]
+}
+
 fn quoted(text: &str) -> String {
     let inner = text
         .replace('\\', "\\\\")
@@ -207,11 +290,35 @@ pub fn vectors() -> String {
             )
         })
         .collect();
+    let lists: Vec<String> = list_cases()
+        .iter()
+        .map(|c| {
+            let expected = match &c.expected {
+                Ok(l) => {
+                    let refused: Vec<String> =
+                        l.refused.iter().map(|n| quoted(&name_of(*n))).collect();
+                    format!(
+                        "\"list\": {{\"number\": {}, \"issued\": {}, \"refused\": [{}]}}",
+                        l.number,
+                        quoted(&l.issued.to_string()),
+                        refused.join(", ")
+                    )
+                }
+                Err(error) => format!("\"error\": \"{error:?}\""),
+            };
+            format!(
+                "    {{\"name\": {}, \"text\": {}, {expected}}}",
+                quoted(c.name),
+                quoted(&c.text)
+            )
+        })
+        .collect();
     format!(
         "{{\n  \"product\": \"example\",\n  \"prefix\": \"EXAMPLE\",\n  \"publicKeys\": \
-         {{\"{TEST_KEY}\": \"{}\"}},\n  \"refused\": [\"{}\"],\n  \"cases\": [\n{}\n  ]\n}}\n",
+         {{\"{TEST_KEY}\": \"{}\"}},\n  \"refused\": [\"{}\"],\n  \"cases\": [\n{}\n  ],\n  \"lists\": [\n{}\n  ]\n}}\n",
         to_hex(&public),
         name_of(REFUSED),
-        cases.join(",\n")
+        cases.join(",\n"),
+        lists.join(",\n")
     )
 }

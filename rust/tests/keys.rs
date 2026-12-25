@@ -97,6 +97,36 @@ fn what_makes_no_licence_is_not_signed() {
 }
 
 #[test]
+fn every_list_reads_as_expected() {
+    let keys = [(TEST_KEY, public_of(&TEST_SECRET))];
+    let product = Product {
+        id: "example",
+        prefix: "EXAMPLE",
+        keys: &[],
+        refused: &[],
+    };
+    for case in list_cases() {
+        assert_eq!(
+            product.read_list(&case.text, &keys),
+            case.expected,
+            "{}",
+            case.name
+        );
+    }
+}
+
+#[test]
+fn a_refused_licence_warns_for_two_weeks() {
+    let seen = day("2027-01-05");
+    let warned = Standing::Warned {
+        stops: day("2027-01-19"),
+    };
+    assert_eq!(Standing::of(seen, seen), warned);
+    assert_eq!(Standing::of(seen, day("2027-01-18")), warned);
+    assert_eq!(Standing::of(seen, day("2027-01-19")), Standing::Refused);
+}
+
+#[test]
 fn numbers_and_lists_are_read() {
     assert_eq!(name_of(0x0a3f_92c1_77e0), "0A3F-92C1-77E0");
     assert_eq!(number_of("0A3F-92C1-77E0"), Some(0x0a3f_92c1_77e0));

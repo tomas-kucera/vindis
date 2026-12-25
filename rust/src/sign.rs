@@ -3,8 +3,8 @@
 use ed25519_dalek::{Signer, SigningKey};
 
 use crate::{
-    Day, ENDS, FEATURE, FORMAT, HEAD, Licence, Product, SIGNATURE, feature_name, owner_name,
-    purposed, text,
+    Day, ENDS, FEATURE, FORMAT, HEAD, Licence, Product, RefusedList, SIGNATURE, feature_name, list,
+    name_of, owner_name, purposed, text,
 };
 
 /// The number of the test key, which no real key may have.
@@ -60,6 +60,22 @@ impl Product<'_> {
     pub fn sign(&self, licence: &Licence, number: u8, secret: &[u8; 32]) -> Result<String, String> {
         let payload = licence.payload(number)?;
         self.seal(&payload, secret)
+    }
+
+    /// The list of refused licences as it is published, signed with the list key `key`.
+    pub fn sign_list(&self, refused: &RefusedList, key: u8, secret: &[u8; 32]) -> String {
+        let mut body = format!(
+            "{}1\nkey: {key}\nlist: {}\nday: {}\n",
+            list::HEADER,
+            refused.number,
+            refused.issued
+        );
+        for number in &refused.refused {
+            body.push_str(&name_of(*number));
+            body.push('\n');
+        }
+        let signature = SigningKey::from_bytes(secret).sign(&list::purposed(self.id, &body));
+        format!("{body}signature: {}\n", text::to_hex(&signature.to_bytes()))
     }
 
     /// Signs a payload as it is. Only tests need this: to make keys no tool would.
