@@ -22,7 +22,7 @@ public and can be committed.
 ```toml
 # Cargo.toml
 [dependencies]
-vindis = { git = "https://github.com/tomas-kucera/vindis", rev = "<commit>" }
+vindis = { git = "https://github.com/tomas-kucera/vindis", tag = "v0.1.0" }
 ```
 
 Leave the `sign` feature off; it is for making keys.
@@ -120,7 +120,7 @@ A `Day` is saved as text: write it with `to_string()`, read it with `Day::read`.
 ## Go
 
 ```sh
-go get github.com/tomas-kucera/vindis/go@<commit>
+go get github.com/tomas-kucera/vindis/go@v0.1.0
 ```
 
 ```go

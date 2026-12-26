@@ -3,7 +3,7 @@
 Reads licence keys and refused lists (`../FORMAT.md`). Standard library only.
 
 ```sh
-go get github.com/tomas-kucera/vindis/go
+go get github.com/tomas-kucera/vindis/go@v0.1.0
 ```
 
 ```go
