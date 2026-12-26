@@ -140,3 +140,30 @@ fn numbers_and_lists_are_read() {
     );
     assert_eq!(read_refused("nonsense"), None);
 }
+
+#[test]
+fn an_app_gets_through_its_starts() {
+    for (run, result, _) in ran() {
+        let got = result.map(|checked| (checked.today, checked.stops));
+        assert_eq!(got, run.expected, "{}", run.name);
+    }
+}
+
+#[test]
+fn what_is_kept_survives_its_text() {
+    for (run, _, kept) in ran() {
+        let text = kept.to_string();
+        assert_eq!(Kept::read(&text), kept, "{}", run.name);
+        // A store may change the line ends; the list is still good.
+        let other = Kept::read(&text.replace('\n', "\r\n"));
+        assert_eq!(
+            other.to_string().replace("\r\n", "\n"),
+            text,
+            "{}",
+            run.name
+        );
+    }
+    for text in ["", "nonsense", "Vindis kept 2\nlatest: 2027-01-05\n"] {
+        assert_eq!(Kept::read(text), Kept::default(), "{text}");
+    }
+}

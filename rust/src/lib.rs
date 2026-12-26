@@ -2,6 +2,7 @@
 //! The format is in `FORMAT.md`.
 
 mod day;
+mod kept;
 mod list;
 #[cfg(feature = "sign")]
 mod sign;
@@ -12,6 +13,7 @@ use std::fmt;
 use ed25519_dalek::{Signature, VerifyingKey};
 
 pub use day::Day;
+pub use kept::{Checked, Kept};
 pub use list::{ListError, RefusedList, Standing, WARNING_DAYS};
 #[cfg(feature = "sign")]
 pub use sign::{TEST_KEY, TEST_SECRET, public_of};

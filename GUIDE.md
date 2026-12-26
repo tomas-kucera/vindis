@@ -23,14 +23,14 @@ first release, so that every copy of your app accepts what it signs.
 ```toml
 # Cargo.toml
 [dependencies]
-vindis = { git = "https://github.com/tomas-kucera/vindis", tag = "v0.1.0" }
+vindis = { git = "https://github.com/tomas-kucera/vindis", tag = "v0.2.0" }
 ```
 
 Leave the `sign` feature off; it is for making keys.
 
 ```rust
 // src/main.rs, with keys.txt and list-keys.txt in the folder above
-use vindis::{Day, Error, Licence, Product, Standing, read_keys};
+use vindis::{Day, Kept, Product, read_keys};
 
 const ID: &str = "myapp";
 const PREFIX: &str = "MYAPP";
@@ -38,90 +38,45 @@ const KEYS: &str = include_str!("../keys.txt");
 const LIST_KEYS: &str = include_str!("../list-keys.txt");
 /// The day a paid feature came out. It never changes for that feature.
 const EXPORT_RELEASED: Day = Day::new(2027, 1, 5).unwrap();
-
-/// What the app saves between starts, beside the pasted key.
-#[derive(Default)]
-struct Kept {
-    /// The last list of revoked licences taken, as fetched.
-    list: String,
-    /// The licence found on a list, and the day it first was.
-    listed: Option<(u64, Day)>,
-    /// The latest day seen, so that a clock set back does not help.
-    latest: Option<Day>,
-}
-
-fn with_product<T>(run: impl FnOnce(Product) -> T) -> T {
-    let keys = read_keys(KEYS).expect("keys.txt");
-    run(Product { id: ID, prefix: PREFIX, keys: &keys, refused: &[] })
-}
-
-fn read(pasted: &str) -> Result<Licence, Error> {
-    with_product(|p| p.read(pasted))
-}
-
-/// Takes a fetched list if it is genuine and not older than the one kept.
-fn take_list(kept: &mut Kept, fetched: &str) {
-    let keys = read_keys(LIST_KEYS).expect("list-keys.txt");
-    with_product(|p| {
-        let Ok(new) = p.read_list(fetched, &keys) else { return };
-        if p.read_list(&kept.list, &keys).is_ok_and(|old| new.number < old.number) {
-            return;
-        }
-        kept.list = fetched.to_owned();
-    });
-}
-
-/// `None` if the licence is not revoked.
-fn standing(kept: &mut Kept, licence: &Licence, today: Day) -> Option<Standing> {
-    let keys = read_keys(LIST_KEYS).expect("list-keys.txt");
-    let list = with_product(|p| p.read_list(&kept.list, &keys)).ok()?;
-    if !list.holds(licence.number) {
-        kept.listed = None;
-        return None;
-    }
-    let first = match kept.listed {
-        Some((number, day)) if number == licence.number => day,
-        _ => today,
-    };
-    kept.listed = Some((licence.number, first));
-    Some(Standing::of(first, today))
-}
-
-fn today(kept: &mut Kept) -> Day {
-    let day = Day::today().max(kept.latest.unwrap_or(Day::today()));
-    kept.latest = Some(day);
-    day
-}
+/// Where the app keeps `Kept` between starts: a file in its settings folder, or a setting.
+const SAVED: &str = "licence-state.txt";
 
 fn main() {
+    let keys = read_keys(KEYS).expect("keys.txt");
+    let list_keys = read_keys(LIST_KEYS).expect("list-keys.txt");
+    let product = Product { id: ID, prefix: PREFIX, keys: &keys, refused: &[] };
+
     let pasted = std::env::args().nth(1).unwrap_or_default();
-    // Load these from your settings, and save them again.
-    let mut kept = Kept::default();
+    let mut kept = Kept::read(&std::fs::read_to_string(SAVED).unwrap_or_default());
+    // A fetched list of revoked licences; here a file, to try it.
     if let Some(file) = std::env::args().nth(2) {
-        take_list(&mut kept, &std::fs::read_to_string(file).unwrap_or_default());
+        let fetched = std::fs::read_to_string(file).unwrap_or_default();
+        if let Err(message) = product.take_list(&mut kept, &fetched, &list_keys) {
+            eprintln!("{message}");
+        }
     }
 
-    let licence = match read(&pasted) {
-        Ok(licence) => licence,
+    let checked = product.check(&mut kept, &pasted, &list_keys, Day::today());
+    // Also after an error: it holds the latest day seen.
+    std::fs::write(SAVED, kept.to_string()).expect("saved");
+
+    let checked = match checked {
+        Ok(checked) => checked,
         Err(message) => return println!("{message}"),
     };
-    let today = today(&mut kept);
-    match standing(&mut kept, &licence, today) {
-        Some(Standing::Refused) => return println!("{}", Error::Refused),
-        Some(Standing::Warned { stops }) => println!("This licence stops on {stops}."),
-        None => {}
+    if let Some(stops) = checked.stops {
+        println!("This licence stops on {stops}.");
     }
+    let licence = checked.licence;
     println!("Licensed to {}", licence.owner);
-    println!("Export: {}", licence.opens("export", EXPORT_RELEASED, today));
+    println!("Export: {}", licence.opens("export", EXPORT_RELEASED, checked.today));
 }
 ```
-
-A `Day` is saved as text: write it with `to_string()`, read it with `Day::read`.
 
 ## Go
 
 ```sh
-go get github.com/tomas-kucera/vindis/go@v0.1.0
+go get github.com/tomas-kucera/vindis/go@v0.2.0
 ```
 
 ```go
@@ -136,11 +91,6 @@ import (
 	vindis "github.com/tomas-kucera/vindis/go"
 )
 
-const (
-	id     = "myapp"
-	prefix = "MYAPP"
-)
-
 //go:embed keys.txt
 var keysText string
 
@@ -150,98 +100,55 @@ var listKeysText string
 // The day a paid feature came out. It never changes for that feature.
 var exportReleased, _ = vindis.NewDay(2027, 1, 5)
 
-// Kept is what the app saves between starts, beside the pasted key.
-type Kept struct {
-	List      string     // the last list of revoked licences taken, as fetched
-	Listed    uint64     // the licence found on a list
-	FirstSeen vindis.Day // the day it first was; 0 for never
-	Latest    vindis.Day // the latest day seen, so that a clock set back does not help
-}
-
-func product() vindis.Product {
-	keys, ok := vindis.ReadKeys(keysText)
-	if !ok {
-		panic("keys.txt")
-	}
-	return vindis.Product{ID: id, Prefix: prefix, Keys: keys}
-}
-
-func readList(text string) (vindis.RefusedList, error) {
-	keys, ok := vindis.ReadKeys(listKeysText)
-	if !ok {
-		panic("list-keys.txt")
-	}
-	return product().ReadList(text, keys)
-}
-
-// takeList takes a fetched list if it is genuine and not older than the one kept.
-func takeList(kept *Kept, fetched string) {
-	list, err := readList(fetched)
-	if err != nil {
-		return
-	}
-	if old, err := readList(kept.List); err == nil && list.Number < old.Number {
-		return
-	}
-	kept.List = fetched
-}
-
-// standing gives the day the licence stops if it is revoked, else 0.
-func standing(kept *Kept, licence vindis.Licence, today vindis.Day) (stops vindis.Day, refused bool) {
-	list, err := readList(kept.List)
-	if err != nil {
-		return 0, false
-	}
-	if !list.Holds(licence.Number) {
-		kept.Listed, kept.FirstSeen = 0, 0
-		return 0, false
-	}
-	if kept.Listed != licence.Number || kept.FirstSeen == 0 {
-		kept.Listed, kept.FirstSeen = licence.Number, today
-	}
-	return vindis.Standing(kept.FirstSeen, today)
-}
-
-func today(kept *Kept) vindis.Day {
-	kept.Latest = max(kept.Latest, vindis.Today())
-	return kept.Latest
-}
+// Where the app keeps Kept between starts: a file in its settings folder, or a setting.
+const saved = "licence-state.txt"
 
 func main() {
+	keys, ok := vindis.ReadKeys(keysText)
+	listKeys, listed := vindis.ReadKeys(listKeysText)
+	if !ok || !listed {
+		panic("keys.txt or list-keys.txt")
+	}
+	product := vindis.Product{ID: "myapp", Prefix: "MYAPP", Keys: keys}
+
 	args := append(os.Args[1:], "", "")
-	// Load these from your settings, and save them again.
-	var kept Kept
+	text, _ := os.ReadFile(saved)
+	kept := vindis.ReadKept(string(text))
+	// A fetched list of revoked licences; here a file, to try it.
 	if args[1] != "" {
 		fetched, _ := os.ReadFile(args[1])
-		takeList(&kept, string(fetched))
+		if _, err := product.TakeList(&kept, string(fetched), listKeys); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+		}
 	}
 
-	licence, err := product().Read(args[0])
+	checked, err := product.Check(&kept, args[0], listKeys, vindis.Today())
+	// Also after an error: it holds the latest day seen.
+	if failed := os.WriteFile(saved, []byte(kept.String()), 0o600); failed != nil {
+		panic(failed)
+	}
 	if err != nil {
 		fmt.Println(err)
 		return
 	}
-	day := today(&kept)
-	stops, refused := standing(&kept, licence, day)
-	if refused {
-		fmt.Println(vindis.ErrRefused)
-		return
+	if checked.Stops != 0 {
+		fmt.Printf("This licence stops on %v.\n", checked.Stops)
 	}
-	if stops != 0 {
-		fmt.Printf("This licence stops on %v.\n", stops)
-	}
-	fmt.Println("Licensed to", licence.Owner)
-	fmt.Println("Export:", licence.Opens("export", exportReleased, day))
+	fmt.Println("Licensed to", checked.Licence.Owner)
+	fmt.Println("Export:", checked.Licence.Opens("export", exportReleased, checked.Today))
 }
 ```
 
-A `Day` is a number and can be saved as it is.
-
 ## What your app decides
 
-- **Save** the pasted key and `Kept`. Read the key again at each start; do not save "is licensed".
-- **Fetch** the list now and then, such as with the check for updates. If that fails, carry on. Without
-  revocation, leave out `list-keys.txt` and everything about the list.
+- **Save** the pasted key and the text of `Kept`. Check the key again at each start; do not save "is
+  licensed". `Kept` holds the latest day seen (so a clock set back does not help), the last list of
+  revoked licences and when this licence was first found on it.
+- **Fetch** the list now and then, such as with the check for updates, give it to `take_list`
+  (`TakeList`) and check again. If fetching fails, carry on. Without revocation, pass no list keys and
+  leave out `list-keys.txt` and `take_list`.
+- **A clock set ahead** by mistake and then corrected still counts: the app goes by the latest day it
+  has seen. Deleting what you saved starts anew.
 - **Features**: `opens(name, released, today)` is true if the licence has not ended and either the
   feature came out before the licence's updates ended, or the licence grants it by name. Names must be
   those you give the product in the issuing tool.

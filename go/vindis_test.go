@@ -6,6 +6,7 @@ import (
 	"os"
 	"reflect"
 	"strconv"
+	"strings"
 	"testing"
 )
 
@@ -26,6 +27,10 @@ type vectors struct {
 				Ends    *string
 			}
 		}
+	}
+	Runs []struct {
+		Name, Fetched, Key, Clock, Today, Error, Kept string
+		Stops                                         *string
 	}
 	Lists []struct {
 		Name, Text, Error string
@@ -131,6 +136,37 @@ func TestLists(t *testing.T) {
 		}
 		if err != nil || !reflect.DeepEqual(got, want) {
 			t.Errorf("%s: %+v %v", c.Name, got, err)
+		}
+	}
+}
+
+// The same starts as in the Rust tests, with the same text kept after each.
+func TestRuns(t *testing.T) {
+	v, p, keys := load(t)
+	p.Refused = nil
+	if len(v.Runs) == 0 {
+		t.Fatal("no runs")
+	}
+	text := ""
+	for _, r := range v.Runs {
+		kept := ReadKept(text)
+		if r.Fetched != "" {
+			p.TakeList(&kept, r.Fetched, keys)
+		}
+		got, err := p.Check(&kept, r.Key, keys, day(t, &r.Clock))
+		if r.Error != "" {
+			if r.Error != "Refused" || !errors.Is(err, ErrRefused) {
+				t.Errorf("%s: %v, not %s", r.Name, err, r.Error)
+			}
+		} else if err != nil || got.Today != day(t, &r.Today) || got.Stops != day(t, r.Stops) {
+			t.Errorf("%s: %v %v %v", r.Name, got.Today, got.Stops, err)
+		}
+		if text = kept.String(); text != r.Kept {
+			t.Errorf("%s: kept\n%s\nnot\n%s", r.Name, text, r.Kept)
+		}
+		crlf := ReadKept(strings.ReplaceAll(text, "\n", "\r\n"))
+		if strings.ReplaceAll(crlf.String(), "\r\n", "\n") != text {
+			t.Errorf("%s: other line ends", r.Name)
 		}
 	}
 }

@@ -241,6 +241,148 @@ pub fn list_cases() -> Vec<ListCase> {
     ]
 }
 
+/// One start of an app, after the ones before it: the list it fetched, the key it checks and the
+/// day its clock says, and what must come of it.
+pub struct Run {
+    pub name: &'static str,
+    pub fetched: String,
+    pub key: String,
+    pub today: Day,
+    /// The day judged by and the day the licence stops, or why the key is not accepted.
+    pub expected: Result<(Day, Option<Day>), Error>,
+}
+
+pub fn runs() -> Vec<Run> {
+    let keys = [(TEST_KEY, public_of(&TEST_SECRET))];
+    let product = Product {
+        id: "example",
+        prefix: "EXAMPLE",
+        keys: &keys,
+        refused: &[],
+    };
+    let sign = |number| {
+        product
+            .sign(&Licence { number, ..plain() }, TEST_KEY, &TEST_SECRET)
+            .expect("signed")
+    };
+    let list = |number, refused: &[u64]| {
+        let list = RefusedList {
+            number,
+            issued: day("2027-02-01"),
+            refused: refused.to_vec(),
+        };
+        product.sign_list(&list, TEST_KEY, &TEST_SECRET)
+    };
+    let (mine, other) = (plain().number, 0x1111_2222_3333);
+    let run = |name, fetched: String, number, today, expected: Result<_, Error>| Run {
+        name,
+        fetched,
+        key: sign(number),
+        today: day(today),
+        expected,
+    };
+    let fine = |today| Ok((day(today), None));
+    let warned = |today, stops| Ok((day(today), Some(day(stops))));
+    let none = String::new;
+    vec![
+        run(
+            "first start",
+            none(),
+            mine,
+            "2027-02-01",
+            fine("2027-02-01"),
+        ),
+        run(
+            "clock set back",
+            none(),
+            mine,
+            "2027-01-10",
+            fine("2027-02-01"),
+        ),
+        run(
+            "revoked",
+            list(2, &[mine]),
+            mine,
+            "2027-02-02",
+            warned("2027-02-02", "2027-02-16"),
+        ),
+        run(
+            "an older list",
+            list(1, &[]),
+            mine,
+            "2027-02-03",
+            warned("2027-02-03", "2027-02-16"),
+        ),
+        run(
+            "another key",
+            none(),
+            other,
+            "2027-02-04",
+            fine("2027-02-04"),
+        ),
+        run(
+            "the revoked one again",
+            none(),
+            mine,
+            "2027-02-05",
+            warned("2027-02-05", "2027-02-16"),
+        ),
+        run(
+            "not a list",
+            "<!doctype html>".into(),
+            mine,
+            "2027-02-15",
+            warned("2027-02-15", "2027-02-16"),
+        ),
+        run("stopped", none(), mine, "2027-02-16", Err(Error::Refused)),
+        run(
+            "stopped, clock set back",
+            none(),
+            mine,
+            "2027-02-01",
+            Err(Error::Refused),
+        ),
+        run(
+            "taken off the list",
+            list(3, &[]),
+            mine,
+            "2027-02-17",
+            fine("2027-02-17"),
+        ),
+        run(
+            "revoked again",
+            list(4, &[mine]),
+            mine,
+            "2027-03-01",
+            warned("2027-03-01", "2027-03-15"),
+        ),
+    ]
+}
+
+/// Goes through the runs: each with what came of it and what is then kept.
+pub fn ran() -> Vec<(Run, Result<Checked, Error>, Kept)> {
+    let keys = [(TEST_KEY, public_of(&TEST_SECRET))];
+    let product = Product {
+        id: "example",
+        prefix: "EXAMPLE",
+        keys: &keys,
+        refused: &[],
+    };
+    let mut kept = Kept::default();
+    runs()
+        .into_iter()
+        .map(|run| {
+            // Through its text, as between two starts of an app.
+            kept = Kept::read(&kept.to_string());
+            if !run.fetched.is_empty() {
+                let _ = product.take_list(&mut kept, &run.fetched, &keys);
+            }
+            let result = product.check(&mut kept, &run.key, &keys, run.today);
+            (run, result, kept.clone())
+        })
+        .collect()
+}
+
 fn quoted(text: &str) -> String {
     let inner = text
         .replace('\\', "\\\\")
@@ -319,12 +461,33 @@ pub fn vectors() -> String {
             )
         })
         .collect();
+    let runs: Vec<String> = ran()
+        .iter()
+        .map(|(run, _, kept)| {
+            let expected = match &run.expected {
+                Ok((today, stops)) => format!(
+                    "\"today\": \"{today}\", \"stops\": {}",
+                    optional(*stops)
+                ),
+                Err(error) => format!("\"error\": \"{error:?}\""),
+            };
+            format!(
+                "    {{\"name\": {}, \"fetched\": {}, \"key\": {}, \"clock\": \"{}\", {expected}, \"kept\": {}}}",
+                quoted(run.name),
+                quoted(&run.fetched),
+                quoted(&run.key),
+                run.today,
+                quoted(&kept.to_string())
+            )
+        })
+        .collect();
     format!(
         "{{\n  \"product\": \"example\",\n  \"prefix\": \"EXAMPLE\",\n  \"publicKeys\": \
-         {{\"{TEST_KEY}\": \"{}\"}},\n  \"refused\": [\"{}\"],\n  \"cases\": [\n{}\n  ],\n  \"lists\": [\n{}\n  ]\n}}\n",
+         {{\"{TEST_KEY}\": \"{}\"}},\n  \"refused\": [\"{}\"],\n  \"cases\": [\n{}\n  ],\n  \"lists\": [\n{}\n  ],\n  \"runs\": [\n{}\n  ]\n}}\n",
         to_hex(&public),
         name_of(REFUSED),
         cases.join(",\n"),
-        lists.join(",\n")
+        lists.join(",\n"),
+        runs.join(",\n")
     )
 }

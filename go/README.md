@@ -3,7 +3,7 @@
 Reads licence keys and refused lists (`../FORMAT.md`). Standard library only.
 
 ```sh
-go get github.com/tomas-kucera/vindis/go@v0.1.0
+go get github.com/tomas-kucera/vindis/go@v0.2.0
 ```
 
 ```go
@@ -19,11 +19,14 @@ if err != nil {
 opens := licence.Opens("export.pdf", released, vindis.Today())
 ```
 
-The refused list, fetched with the check for updates:
+An app that keeps state (the revocation list, the 14-day warning, a clock set back) uses `Kept`:
 
 ```go
-list, err := product.ReadList(text, listKeys) // listKeys: not the keys of licences
-if err == nil && list.Number >= kept && list.Holds(licence.Number) {
-	stops, refused := vindis.Standing(firstSeen, vindis.Today()) // the app keeps firstSeen
-}
+kept := vindis.ReadKept(saved)           // what kept.String() gave last time
+product.TakeList(&kept, fetched, listKeys) // listKeys: not the keys of licences
+checked, err := product.Check(&kept, pasted, listKeys, vindis.Today())
+save(kept.String())                      // also after an error
+// checked.Licence, checked.Today, checked.Stops (0 if not revoked)
 ```
+
+The whole of it is in `../GUIDE.md`.

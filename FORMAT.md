@@ -96,3 +96,6 @@ signature: <128 hex digits>
 - Its licence is on the list: notes the day it first saw that, warns for 14 days, then stops accepting the licence.
 - Its licence is no longer on a newer list: forgets that day.
 
+The libraries' `Kept` does all this, as text the app saves. It is the libraries' own and not part of
+this format.
+
