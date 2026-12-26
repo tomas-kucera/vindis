@@ -60,9 +60,9 @@ pub enum ListError {
 impl fmt::Display for ListError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
-            Self::NotAList => "This is not a list of refused licences.",
-            Self::Wrong => "The list of refused licences is not right.",
-            Self::Newer => "The list of refused licences needs a newer version.",
+            Self::NotAList => "This is not a list of revoked licences.",
+            Self::Wrong => "The list of revoked licences is not right.",
+            Self::Newer => "The list of revoked licences needs a newer version.",
         })
     }
 }

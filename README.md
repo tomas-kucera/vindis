@@ -1,6 +1,6 @@
 # Vindis
 
-Signed licence keys that an app checks offline: no activation, no server. Keys that leak are refused
+Signed licence keys that an app checks offline: no activation, no server. Keys that leak are revoked
 by a signed list the app can fetch.
 
 | Here | Holds |
