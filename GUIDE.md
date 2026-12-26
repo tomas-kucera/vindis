@@ -6,22 +6,16 @@ product's id and prefix.
 
 ## Keys
 
-Create the product in the issuing tool and copy its public keys. You get lines like these:
+Create the product in the issuing tool. Its public keys go into two files beside your code, one
+`number key` line each:
 
-```
-licences 1 <64 hex digits>
-revocation list 1 <64 hex digits>
-```
+| File | Holds the keys that sign | In the tool |
+| --- | --- | --- |
+| `keys.txt` | licences | Copy keys.txt |
+| `list-keys.txt` | the revocation list | Copy list-keys.txt |
 
-Put them in two files, without the words in front. A line is `number key`:
-
-| File | Takes the lines that start with |
-| --- | --- |
-| `keys.txt` | `licences` |
-| `list-keys.txt` | `revocation list` |
-
-Take all lines: there is more than one of each if a spare key was made. These keys are public and can
-be committed.
+Paste what you copy as it is. There is more than one line if a spare key was made. These keys are
+public and can be committed.
 
 ## Rust
 
