@@ -132,6 +132,12 @@ pub fn cases(keys: &[(u8, [u8; 32])]) -> Vec<Case> {
             product.sign(&plain(), TEST_KEY, &[9; 32]).expect("signed"),
             Err(Error::Wrong),
         ),
+        // Made with the secret of the test key. A check that is not strict takes it.
+        case(
+            "signature of small order",
+            "EXAMPLE-AEACN7YA-BI7ZFQLX-4AFAEC3P-AAGBISTJ-YWM4HLJA-YW6WY5LU-YO6SYIDB-FZZS4AIA-AAAAAAAA-AAAAAAAA-AAAAAAAA-AAAAAAAA-AAAAAAAA-AAAAAAAA-L4WZBLEO-FDVPBBND-J32PDYOL-RIZ2WSY4-7ZQXNEXE-IKAK5CKR-2QBA".into(),
+            Err(Error::Wrong),
+        ),
         case(
             "newer format",
             {

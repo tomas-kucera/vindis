@@ -8,8 +8,9 @@ by a signed list the app can fetch.
 | `FORMAT.md` | What a key and a refused list are; every reading library follows it |
 | `testdata/vectors.json` | Keys and lists every reading library must accept or refuse |
 | `rust/` | Rust library (crate `vindis`) |
+| `go/` | Go library, standard library only |
 
-A Go library comes next. Keys are made with a separate tool, `vindis-issuer`.
+Keys are made with a separate tool, `vindis-issuer`.
 
 ## Licence
 
