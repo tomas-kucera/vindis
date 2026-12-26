@@ -14,8 +14,9 @@ Create the product in the issuing tool. Its public keys go into two files beside
 | `keys.txt` | licences | Copy keys.txt |
 | `list-keys.txt` | the revocation list | Copy list-keys.txt |
 
-Paste what you copy as it is. There is more than one line if a spare key was made. These keys are
-public and can be committed.
+Paste what you copy as it is. There is more than one line if a spare or server key was made. These keys
+are public and can be committed. If you may later sell through a server, make its key before your
+first release, so that every copy of your app accepts what it signs.
 
 ## Rust
 
