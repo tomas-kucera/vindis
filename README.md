@@ -5,6 +5,7 @@ by a signed list the app can fetch.
 
 | Here | Holds |
 | --- | --- |
+| `GUIDE.md` | How to add licensing to an app, with Rust and Go examples |
 | `FORMAT.md` | What a key and a refused list are; every reading library follows it |
 | `testdata/vectors.json` | Keys and lists every reading library must accept or refuse |
 | `rust/` | Rust library (crate `vindis`) |
