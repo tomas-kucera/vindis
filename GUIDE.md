@@ -139,6 +139,71 @@ func main() {
 }
 ```
 
+## TypeScript (Electron)
+
+```sh
+npm install github:tomas-kucera/vindis#v0.3.0
+```
+
+It compiles itself on install and needs nothing else at run time; newer npm may ask you to approve that
+step. Use it in the main process only.
+
+```ts
+// licensing.ts, with keys.txt and list-keys.txt in the folder above the compiled file
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { formatDay, Kept, LicenceError, ListError, newDay, Product, readKeys, today } from "vindis";
+
+const keys = readKeys(readFileSync(join(__dirname, "../keys.txt"), "utf8"));
+const listKeys = readKeys(readFileSync(join(__dirname, "../list-keys.txt"), "utf8"));
+if (!keys || !listKeys) throw new Error("keys.txt or list-keys.txt");
+const product = new Product({ id: "myapp", prefix: "MYAPP", keys });
+/** The day a paid feature came out. It never changes for that feature. */
+const exportReleased = newDay(2027, 1, 5)!;
+
+/** `saved` is where the app keeps `Kept`; `fetched` is a list of revoked licences, if one was got. */
+export function licence(saved: string, pasted: string, fetched?: string) {
+  let text = "";
+  try {
+    text = readFileSync(saved, "utf8");
+  } catch {
+    // The first start.
+  }
+  const kept = Kept.read(text);
+  try {
+    if (fetched !== undefined) {
+      try {
+        product.takeList(kept, fetched, listKeys!);
+      } catch (error) {
+        if (!(error instanceof ListError)) throw error;
+        console.error(error.message);
+      }
+    }
+    const { licence, today: day, stops } = product.check(kept, pasted, listKeys!, today());
+    return {
+      owner: licence.owner,
+      export: licence.opens("export", exportReleased, day),
+      stops: stops === null ? null : formatDay(stops),
+    };
+  } catch (error) {
+    if (!(error instanceof LicenceError)) throw error;
+    return { error: error.message };
+  } finally {
+    // Also after an error: it holds the latest day seen.
+    writeFileSync(saved, kept.toString());
+  }
+}
+```
+
+```ts
+// main.ts: the window asks, the main process decides
+ipcMain.handle("licence", (_event, pasted: string) =>
+  licence(join(app.getPath("userData"), "licence-state.txt"), pasted),
+);
+```
+
+A packaged app's JavaScript is easy to change, more so than a compiled program.
+
 ## What your app decides
 
 - **Save** the pasted key and the text of `Kept`. Check the key again at each start; do not save "is

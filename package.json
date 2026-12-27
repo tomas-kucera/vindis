@@ -1,0 +1,26 @@
+{
+  "name": "vindis",
+  "version": "0.3.0",
+  "description": "Reads Vindis licence keys and revocation lists, offline",
+  "license": "MIT OR Apache-2.0",
+  "repository": "github:tomas-kucera/vindis",
+  "private": true,
+  "main": "ts/dist/index.js",
+  "types": "ts/dist/index.d.ts",
+  "files": [
+    "ts/dist",
+    "LICENSE-APACHE",
+    "LICENSE-MIT"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "prepare": "tsc -p ts",
+    "test": "tsc -p ts && node --test ts/test/vindis.test.js"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2"
+  }
+}
